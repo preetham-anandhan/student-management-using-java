@@ -1,182 +1,144 @@
-# Course Registration System
+# Course Registration System (`student-management-using-java`)
 
-A complete Java desktop application built with **Java Swing** and **SQLite** (via JDBC).  
-Everything runs locally — no MySQL server, no internet connection required.
+A local Java desktop application built with **Java Swing** and **SQLite** (via JDBC). Everything runs locally with no external database server or network connection required.
 
 ---
 
 ## Features
 
-| Feature                 | Description                                                 |
-|-------------------------|-------------------------------------------------------------|
-| Student Registration    | Add, update, and delete students (ID, Name, Dept, Semester) |
-| Course Management       | View 10 pre-loaded courses, register or drop courses        |
-| Registered Courses      | View registrations per student, total credits (max 25)      |
-| Search                  | Search students or courses by ID (partial match)            |
-| Input Validation        | All fields validated, clear error/success messages          |
-| Persistent Storage      | SQLite database — data survives application restarts        |
+| Feature | Description |
+|---|---|
+| Student Registration | Add, update, and delete students (`student_id`, `student_name`, `department`, `semester`) |
+| Course Management | View 10 pre-loaded courses, register or drop courses |
+| Registered Courses | View registrations per student and total credits (maximum 25 credits) |
+| Search | Search students or courses by ID (case-insensitive partial match) |
+| Input Validation | Regex and `DocumentFilter` input validation with status dialogs |
+| Persistent Storage | Embedded SQLite database (`course_registration.db`) created automatically on startup |
 
 ---
 
 ## Prerequisites
 
-- **Java JDK 17** or later (JDK 21 recommended)
-- No MySQL installation needed
-- No internet connection needed after initial setup
+- **Java JDK 17** or later (uses `var` in `DBConnection.java`)
+- No external database installation needed (the SQLite JDBC driver JAR is included in `lib/`)
 
 ---
 
-## Setup Instructions
+## Setup and Run
 
-### Step 1: Download the SQLite JDBC Driver
+### 1. Compile
 
-Download the SQLite JDBC JAR file and place it in the `lib/` folder:
-
-**Option A — Manual download:**  
-1. Go to: https://github.com/xerial/sqlite-jdbc/releases  
-2. Download `sqlite-jdbc-3.46.1.3.jar` (or the latest version)  
-3. Place it in the `lib/` folder of this project
-
-**Option B — Using curl (command line):**
-```bash
-curl -L -o lib/sqlite-jdbc-3.46.1.3.jar https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.46.1.3/sqlite-jdbc-3.46.1.3.jar
-```
-
-**Option C — Using PowerShell (Windows):**
-```powershell
-Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.46.1.3/sqlite-jdbc-3.46.1.3.jar" -OutFile "lib/sqlite-jdbc-3.46.1.3.jar"
-```
-
-### Step 2: Compile
-
+**Windows (PowerShell or Command Prompt):**
 ```bash
 javac -cp ".;lib/*" Main.java com/project/database/*.java com/project/model/*.java com/project/dao/*.java com/project/view/*.java
 ```
 
-> **Note:** On Linux/Mac, use `:` instead of `;` as the classpath separator.
+**macOS / Linux:**
+```bash
+javac -cp ".:lib/*" Main.java com/project/database/*.java com/project/model/*.java com/project/dao/*.java com/project/view/*.java
+```
 
-### Step 3: Run
+### 2. Run
 
+**Windows:**
 ```bash
 java -cp ".;lib/*" Main
 ```
 
-The application will:
-1. Create a `course_registration.db` file in the project root (if it doesn't exist)
-2. Create all required tables automatically
-3. Insert 10 sample courses
-4. Launch the GUI
+**macOS / Linux:**
+```bash
+java -cp ".:lib/*" Main
+```
+
+On startup, the application automatically:
+1. Creates `course_registration.db` in the working directory if it does not already exist.
+2. Initializes the `students`, `courses`, and `registrations` tables with `PRAGMA foreign_keys = ON`.
+3. Seeds 10 sample courses when the `courses` table is empty.
+4. Launches the Swing GUI (`CourseRegistrationFrame`).
 
 ---
 
 ## Project Structure
 
-```
-java hack/
-├── Main.java                            ← Application entry point
-├── lib/
-│   └── sqlite-jdbc-3.46.1.3.jar         ← SQLite JDBC driver
-├── com/project/
-│   ├── model/
-│   │   ├── Student.java                 ← Student model (ID, Name, Dept, Semester)
-│   │   ├── Course.java                  ← Course model (ID, Name, Credits, Faculty)
-│   │   └── Registration.java            ← Registration model (joins Student ↔ Course)
-│   ├── database/
-│   │   └── DBConnection.java            ← SQLite connection singleton + schema init
-│   ├── dao/
-│   │   ├── StudentDAO.java              ← Student DAO interface
-│   │   ├── StudentDAOImpl.java          ← Student CRUD implementation
-│   │   ├── CourseDAO.java               ← Course DAO interface
-│   │   ├── CourseDAOImpl.java           ← Course CRUD implementation
-│   │   ├── RegistrationDAO.java         ← Registration DAO interface
-│   │   └── RegistrationDAOImpl.java     ← Registration operations (register/drop/list)
-│   └── view/
-│       └── CourseRegistrationFrame.java ← Swing GUI (4 tabbed panels)
-├── .vscode/settings.json                ← VS Code classpath configuration
-├── README.md                            ← This file
-└── course_registration.db               ← SQLite database (auto-created)
+```text
+student-management-using-java/
+├── .gitignore
+├── Main.java                                # Application entry point
+├── README.md
+├── com/
+│   └── project/
+│       ├── dao/
+│       │   ├── CourseDAO.java               # Course DAO interface
+│       │   ├── CourseDAOImpl.java           # Course JDBC implementation
+│       │   ├── RegistrationDAO.java         # Registration DAO interface
+│       │   ├── RegistrationDAOImpl.java     # Register/drop/credit-cap logic
+│       │   ├── StudentDAO.java              # Student DAO interface
+│       │   └── StudentDAOImpl.java          # Student CRUD JDBC implementation
+│       ├── database/
+│       │   └── DBConnection.java            # SQLite connection singleton and schema seed
+│       ├── model/
+│       │   ├── Course.java                  # Course entity
+│       │   ├── Registration.java            # Registration entity
+│       │   └── Student.java                 # Student entity
+│       └── view/
+│           └── CourseRegistrationFrame.java # Clean light-theme Swing GUI (4 tabs)
+└── lib/
+    └── sqlite-jdbc-3.46.1.3.jar             # Bundled SQLite JDBC driver
 ```
 
 ---
 
 ## Database Schema
 
-### students
-| Column       | Type | Constraint  |
-|-------------|------|-------------|
-| student_id  | TEXT | PRIMARY KEY |
-| student_name| TEXT | NOT NULL    |
-| department  | TEXT | NOT NULL    |
-| semester    | TEXT | NOT NULL    |
+### `students`
 
-### courses
-| Column      | Type    | Constraint  |
-|------------|---------|-------------|
-| course_id  | TEXT    | PRIMARY KEY |
-| course_name| TEXT    | NOT NULL    |
-| credits    | INTEGER | NOT NULL    |
-| faculty    | TEXT    | NOT NULL    |
+| Column | Type | Constraint |
+|---|---|---|
+| `student_id` | `TEXT` | `PRIMARY KEY` |
+| `student_name` | `TEXT` | `NOT NULL` |
+| `department` | `TEXT` | `NOT NULL` |
+| `semester` | `TEXT` | `NOT NULL` |
 
-### registrations
-| Column     | Type    | Constraint                                    |
-|-----------|---------|-----------------------------------------------|
-| id        | INTEGER | PRIMARY KEY AUTOINCREMENT                     |
-| student_id| TEXT    | FK → students(student_id) ON DELETE CASCADE   |
-| course_id | TEXT    | FK → courses(course_id) ON DELETE CASCADE     |
-|           |         | UNIQUE(student_id, course_id)                 |
+### `courses`
 
----
+| Column | Type | Constraint |
+|---|---|---|
+| `course_id` | `TEXT` | `PRIMARY KEY` |
+| `course_name` | `TEXT` | `NOT NULL` |
+| `credits` | `INTEGER` | `NOT NULL` |
+| `faculty` | `TEXT` | `NOT NULL` |
 
-## Sample Courses (Pre-loaded)
+### `registrations`
 
-| Course ID | Course Name                   | Credits | Faculty       |
-|-----------|-------------------------------|---------|---------------|
-| CS101     | Java Programming              | 4       | Dr. Sharma    |
-| CS102     | Object-Oriented Programming   | 4       | Prof. Gupta   |
-| CS103     | Database Management Systems   | 3       | Dr. Patel     |
-| CS104     | Operating Systems             | 4       | Prof. Mehta   |
-| CS105     | Data Structures               | 3       | Dr. Reddy     |
-| CS106     | Computer Networks             | 3       | Prof. Iyer    |
-| CS107     | Software Engineering          | 3       | Dr. Singh     |
-| CS108     | Web Technologies              | 4       | Prof. Kumar   |
-| MA101     | Engineering Mathematics       | 4       | Dr. Joshi     |
-| EC101     | Digital Electronics           | 3       | Prof. Nair    |
+| Column | Type | Constraint |
+|---|---|---|
+| `id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` |
+| `student_id` | `TEXT` | `NOT NULL`, `FOREIGN KEY` -> `students(student_id)` `ON DELETE CASCADE` |
+| `course_id` | `TEXT` | `NOT NULL`, `FOREIGN KEY` -> `courses(course_id)` `ON DELETE CASCADE` |
+| — | — | `UNIQUE (student_id, course_id)` |
 
 ---
 
-## Design Principles
+## Pre-Loaded Sample Courses
 
-- **OOP**: Encapsulation (private fields + getters/setters), Abstraction (DAO interfaces), modular design
-- **DAO Pattern**: Separates database logic from UI logic
-- **Singleton Pattern**: Single database connection instance
-- **PreparedStatement**: All SQL queries use parameterized statements (SQL injection prevention)
-- **Foreign Keys**: Proper referential integrity with CASCADE deletes
-- **Validation**: All user inputs validated before database operations
-
----
-
-## Evaluation Rubric Checklist
-
-This project is specifically designed to meet standard hackathon/assignment grading criteria:
-
-| Criteria | Implementation Details |
-|----------|------------------------|
-| **Input Validation** | Rigorous regex-based validation in `CourseRegistrationFrame.java`. Prevents empty fields, validates alphanumeric IDs, restricts names to alphabets/spaces, and uses basic sanitization against injection in search fields. Catches all `SQLExceptions`. |
-| **Code Modularity** | Clean architecture separated into `model`, `dao`, `database`, and `view` packages. UI separated from business logic. |
-| **OOP Concepts** | **Encapsulation:** Private fields in models with getters/setters. <br>**Abstraction:** Defined `StudentDAO`, `CourseDAO`, and `RegistrationDAO` interfaces. <br>**Polymorphism:** Code codes to interfaces (e.g., `StudentDAO dao = new StudentDAOImpl()`). <br>**Inheritance:** `CourseRegistrationFrame` extends `JFrame`. |
-| **Coding Standards** | CamelCase variable naming, clear and descriptive method names. Extensive Javadoc comments throughout all interfaces and classes. |
-| **Functionality** | 100% feature complete: Create/Drop/View/Search, auto-calculates credits, prevents duplicate registrations, enforces 25 credit max. |
-| **Database Integration** | SQLite JDBC driver ensures local, zero-config DB connection. Uses `PreparedStatement` exclusively. Tables auto-create on first run. |
-| **User Interface** | Responsive Java Swing UI (`CourseRegistrationFrame.java`). Uses `JTabbedPane` for organization, custom dark theme colors, styled JTables, and clear JOptionPane popups for feedback. |
+| Course ID | Course Name | Credits | Faculty |
+|---|---|---|---|
+| `CS101` | Java Programming | 4 | Dr. Sharma |
+| `CS102` | Object-Oriented Programming | 4 | Prof. Gupta |
+| `CS103` | Database Management Systems | 3 | Dr. Patel |
+| `CS104` | Operating Systems | 4 | Prof. Mehta |
+| `CS105` | Data Structures | 3 | Dr. Reddy |
+| `CS106` | Computer Networks | 3 | Prof. Iyer |
+| `CS107` | Software Engineering | 3 | Dr. Singh |
+| `CS108` | Web Technologies | 4 | Prof. Kumar |
+| `MA101` | Engineering Mathematics | 4 | Dr. Joshi |
+| `EC101` | Digital Electronics | 3 | Prof. Nair |
 
 ---
 
-## Technologies Used
+## Design Principles and Technologies
 
-| Technology   | Purpose                        |
-|-------------|--------------------------------|
-| Java 17+    | Core programming language      |
-| Java Swing  | Desktop GUI framework          |
-| JDBC        | Database connectivity API      |
-| SQLite      | Embedded relational database   |
-| sqlite-jdbc | SQLite JDBC driver (xerial)    |
+- **OOP and DAO Pattern:** Model classes (`Student`, `Course`, `Registration`) with encapsulated fields; DAO interfaces (`StudentDAO`, `CourseDAO`, `RegistrationDAO`) separated from JDBC implementations and the Swing UI.
+- **Singleton Connection:** `DBConnection.getInstance()` manages the SQLite connection and schema initialization.
+- **Parameterized SQL:** All queries use `PreparedStatement`.
+- **Technologies:** Java 17+, Java Swing (`javax.swing`, `java.awt`), JDBC (`java.sql`), SQLite (`sqlite-jdbc-3.46.1.3.jar`).
